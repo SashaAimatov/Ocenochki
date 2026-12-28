@@ -504,6 +504,10 @@
       font-weight: 500;
       cursor: pointer;
       padding: 10px 6px;
+      max-width: 86px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .nav-item.active {
@@ -539,7 +543,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .modal-header h2 {
@@ -559,6 +563,32 @@
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+
+    .settings-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #141416;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .settings-tab-btn {
+      background: transparent;
+      border: none;
+      color: #8e8e93;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .settings-tab-btn.active {
+      background: #2c2c2e;
+      color: #ffffff;
     }
 
     .avg-score-box {
@@ -769,6 +799,13 @@
       background: #ff453a;
       color: #fff;
     }
+
+    .account-hint {
+      font-size: 13px;
+      color: #8e8e93;
+      line-height: 1.45;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
@@ -827,7 +864,7 @@
       <div class="header">
         <h1>Оценки</h1>
         <div class="period" id="displayPeriod">31 августа -- 8 ноября</div>
-        <button class="settings-btn" onclick="openSettingsModal()" aria-label="Настройки">
+        <button class="settings-btn" onclick="openSettingsModal('grades')" aria-label="Настройки">
           <svg viewBox="0 0 24 24">
             <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
           </svg>
@@ -888,7 +925,7 @@
       <div class="nav-item" onclick="switchTab('schedule', this)">Расписание</div>
       <div class="nav-item" onclick="switchTab('tasks', this)">Задания</div>
       <div class="nav-item active" onclick="switchTab('grades', this)">Оценки</div>
-      <div class="nav-item" onclick="switchTab('profile', this)">АЛЕКСАН...</div>
+      <div class="nav-item" id="navProfileLabel" onclick="switchTab('profile', this)">АЛЕКСАН...</div>
     </div>
   </div>
 
@@ -925,76 +962,111 @@
         <h2>Настройки</h2>
         <button class="close-btn" onclick="closeModal('settingsModal')">&times;</button>
       </div>
-      <div class="form-group">
-        <label>Период</label>
-        <input type="text" class="form-input" id="settingPeriodInput" oninput="updatePeriod(this.value)">
-      </div>
-      <div class="form-group">
-        <label>Класс (в итоговых)</label>
-        <input type="text" class="form-input" id="settingClassInput" oninput="updateFinalClass(this.value)">
+
+      <div class="settings-tabs">
+        <button type="button" class="settings-tab-btn active" id="tabBtnGrades" onclick="switchSettingsTab('grades')">Оценки</button>
+        <button type="button" class="settings-tab-btn" id="tabBtnAccount" onclick="switchSettingsTab('account')">Аккаунт</button>
       </div>
 
-      <div class="settings-section-title">Автозагрузка по скриншотам (OCR)</div>
-      <input type="file" id="ocrFileInput" accept="image/*" multiple style="display:none" onchange="handleOcrFiles(this.files)">
-      <button type="button" class="btn btn-ocr" onclick="document.getElementById('ocrFileInput').click()">Выбрать скриншоты</button>
-      <div class="ocr-status" id="ocrStatus">Распознаёт текст локально в браузере. Если предмет не распознан, используется выбранный ниже предмет.</div>
-      <textarea class="form-textarea" id="ocrRawText" placeholder="Здесь появится распознанный текст (можно поправить вручную)..." oninput="parseOcrTextToPreview()"></textarea>
-      <div class="ocr-preview-box" id="ocrPreviewBox">
-        <div id="ocrPreviewRows"></div>
-        <button type="button" class="btn btn-apply" onclick="applyOcrPreview()">Добавить распознанные оценки</button>
-      </div>
-
-      <hr style="border: none; border-top: 1px solid #2c2c2e; margin: 16px 0;">
-
-      <div class="form-group">
-        <label>Предмет</label>
-        <select class="form-select" id="newGradeSubject" onchange="onSettingsSubjectChange()"></select>
-      </div>
-
-      <div class="settings-section-title">Итоговые оценки (пусто = авто средний балл)</div>
-      <div class="settings-final-grid">
+      <!-- ВКЛАДКА: ОЦЕНКИ -->
+      <div id="settingsTabGrades">
         <div class="form-group">
-          <label>1 полуг.</label>
-          <input type="text" class="form-input" id="finalP1Input" placeholder="Авто" oninput="saveFinalFromSettings()">
+          <label>Период</label>
+          <input type="text" class="form-input" id="settingPeriodInput" oninput="updatePeriod(this.value)">
         </div>
         <div class="form-group">
-          <label>2 полуг.</label>
-          <input type="text" class="form-input" id="finalP2Input" placeholder="Авто" oninput="saveFinalFromSettings()">
+          <label>Класс (в итоговых)</label>
+          <input type="text" class="form-input" id="settingClassInput" oninput="updateFinalClass(this.value)">
+        </div>
+
+        <div class="settings-section-title">Автозагрузка по скриншотам (OCR)</div>
+        <input type="file" id="ocrFileInput" accept="image/*" multiple style="display:none" onchange="handleOcrFiles(this.files)">
+        <button type="button" class="btn btn-ocr" onclick="document.getElementById('ocrFileInput').click()">Выбрать скриншоты</button>
+        <div class="ocr-status" id="ocrStatus">Распознаёт текст локально в браузере. Если предмет не распознан, используется выбранный ниже предмет.</div>
+        <textarea class="form-textarea" id="ocrRawText" placeholder="Здесь появится распознанный текст (можно поправить вручную)..." oninput="parseOcrTextToPreview()"></textarea>
+        <div class="ocr-preview-box" id="ocrPreviewBox">
+          <div id="ocrPreviewRows"></div>
+          <button type="button" class="btn btn-apply" onclick="applyOcrPreview()">Добавить распознанные оценки</button>
+        </div>
+
+        <hr style="border: none; border-top: 1px solid #2c2c2e; margin: 16px 0;">
+
+        <div class="form-group">
+          <label>Предмет</label>
+          <select class="form-select" id="newGradeSubject" onchange="onSettingsSubjectChange()"></select>
+        </div>
+
+        <div class="settings-section-title">Итоговые оценки (пусто = авто средний балл)</div>
+        <div class="settings-final-grid">
+          <div class="form-group">
+            <label>1 полуг.</label>
+            <input type="text" class="form-input" id="finalP1Input" placeholder="Авто" oninput="saveFinalFromSettings()">
+          </div>
+          <div class="form-group">
+            <label>2 полуг.</label>
+            <input type="text" class="form-input" id="finalP2Input" placeholder="Авто" oninput="saveFinalFromSettings()">
+          </div>
+          <div class="form-group">
+            <label>Год</label>
+            <input type="text" class="form-input" id="finalYearInput" placeholder="Авто" oninput="saveFinalFromSettings()">
+          </div>
+        </div>
+
+        <div class="settings-section-title">Текущие оценки</div>
+        <div class="form-group">
+          <label id="gradeFormTitle">Оценка</label>
+          <input type="text" class="form-input" id="newGradeVal" placeholder="Например: 5">
         </div>
         <div class="form-group">
-          <label>Год</label>
-          <input type="text" class="form-input" id="finalYearInput" placeholder="Авто" oninput="saveFinalFromSettings()">
+          <label>Вес (индекс в синем кружке)</label>
+          <input type="number" class="form-input" id="newGradeWeight" placeholder="Например: 5 или 10 (необязательно)">
         </div>
+        <div class="form-group">
+          <label>Дата</label>
+          <input type="text" class="form-input" id="newGradeDate" placeholder="Например: 25 окт">
+        </div>
+        <button type="button" class="btn btn-primary" id="saveGradeSettingsBtn" onclick="saveGradeFromSettings()">Добавить</button>
+
+        <div class="settings-grades-list" id="settingsGradesList"></div>
+
+        <button type="button" class="btn btn-ocr" style="margin-top: 12px;" onclick="closeModal('settingsModal')">Показать на главном (закрыть)</button>
+        <button type="button" class="btn btn-secondary" onclick="clearAllGrades()">Очистить все предметы</button>
       </div>
 
-      <div class="settings-section-title">Текущие оценки</div>
-      <div class="form-group">
-        <label id="gradeFormTitle">Оценка</label>
-        <input type="text" class="form-input" id="newGradeVal" placeholder="Например: 5">
+      <!-- ВКЛАДКА: АККАУНТ -->
+      <div id="settingsTabAccount" style="display: none;">
+        <div class="form-group">
+          <label>Имя</label>
+          <input type="text" class="form-input" id="accountNameInput" placeholder="Например: Александр" oninput="updateAccount()">
+        </div>
+        <div class="form-group">
+          <label>Логин</label>
+          <input type="text" class="form-input" id="accountUsernameInput" placeholder="Введите логин" autocomplete="off" oninput="updateAccount()">
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="text" class="form-input" id="accountPasswordInput" placeholder="Введите пароль" autocomplete="off" oninput="updateAccount()">
+        </div>
+        <div class="account-hint">
+          Изменения сохраняются автоматически. Имя обновляет нижнюю вкладку профиля, а логин и пароль подставляются на экране входа.
+        </div>
+        <button type="button" class="btn btn-ocr" style="margin-top: 16px;" onclick="openLoginScreenPreview()">Открыть экран входа</button>
+        <button type="button" class="btn btn-primary" style="margin-top: 8px;" onclick="closeModal('settingsModal')">Готово</button>
       </div>
-      <div class="form-group">
-        <label>Вес (индекс в синем кружке)</label>
-        <input type="number" class="form-input" id="newGradeWeight" placeholder="Например: 5 или 10 (необязательно)">
-      </div>
-      <div class="form-group">
-        <label>Дата</label>
-        <input type="text" class="form-input" id="newGradeDate" placeholder="Например: 25 окт">
-      </div>
-      <button class="btn btn-primary" id="saveGradeSettingsBtn" onclick="saveGradeFromSettings()">Добавить</button>
-
-      <div class="settings-grades-list" id="settingsGradesList"></div>
-
-      <button type="button" class="btn btn-ocr" style="margin-top: 12px;" onclick="closeModal('settingsModal')">Показать на главном (закрыть)</button>
-      <button type="button" class="btn btn-secondary" onclick="clearAllGrades()">Очистить все предметы</button>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = "aimatov_grades_stealth_v9";
+    const STORAGE_KEY = "aimatov_grades_stealth_v10";
 
     const DEFAULT_STATE = {
       period: "31 августа -- 8 ноября",
       finalClass: "11 класс",
+      account: {
+        name: "Александр",
+        username: "LKABOLOTOV19",
+        password: "3RLQ7f06"
+      },
       subjects: [
         { name: "Алгебра", items: [], finals: { p1: "", p2: "", year: "" } },
         { name: "Англ. яз.", items: [], finals: { p1: "", p2: "", year: "" } },
@@ -1019,6 +1091,42 @@
     let activeFinalPeriod = "p1";
     let ocrDraftRows = [];
 
+    function formatProfileNavLabel(name) {
+      const clean = (name || "").trim().toUpperCase();
+      if (!clean) return "ПРОФИЛЬ";
+      return clean.length > 8 ? clean.slice(0, 7) + "..." : clean;
+    }
+
+    function syncAccountUI() {
+      const acc = state.account || DEFAULT_STATE.account;
+      document.getElementById("navProfileLabel").textContent = formatProfileNavLabel(acc.name);
+      document.getElementById("loginUsername").value = acc.username || "";
+      document.getElementById("loginPassword").value = acc.password || "";
+    }
+
+    function switchSettingsTab(tab) {
+      const isAccount = tab === "account";
+      document.getElementById("tabBtnGrades").classList.toggle("active", !isAccount);
+      document.getElementById("tabBtnAccount").classList.toggle("active", isAccount);
+      document.getElementById("settingsTabGrades").style.display = isAccount ? "none" : "block";
+      document.getElementById("settingsTabAccount").style.display = isAccount ? "block" : "none";
+    }
+
+    function updateAccount() {
+      if (!state.account) state.account = { name: "", username: "", password: "" };
+      state.account.name = document.getElementById("accountNameInput").value;
+      state.account.username = document.getElementById("accountUsernameInput").value;
+      state.account.password = document.getElementById("accountPasswordInput").value;
+      saveState();
+      syncAccountUI();
+    }
+
+    function openLoginScreenPreview() {
+      closeModal("settingsModal");
+      document.getElementById("appScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "flex";
+    }
+
     function forceMainGradesVisible() {
       document.getElementById("loginScreen").style.display = "none";
       document.getElementById("appScreen").style.display = "block";
@@ -1032,6 +1140,11 @@
     }
 
     function attemptLogin() {
+      if (!state.account) state.account = { name: "Александр", username: "", password: "" };
+      state.account.username = document.getElementById("loginUsername").value;
+      state.account.password = document.getElementById("loginPassword").value;
+      saveState();
+      syncAccountUI();
       forceMainGradesVisible();
       render();
     }
@@ -1083,6 +1196,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (!parsed.finalClass) parsed.finalClass = "11 класс";
+          if (!parsed.account) parsed.account = { ...DEFAULT_STATE.account };
           parsed.subjects.forEach(s => {
             if (!s.finals) s.finals = { p1: "", p2: "", year: "" };
             if (!Array.isArray(s.items)) s.items = [];
@@ -1129,6 +1243,8 @@
     function render() {
       document.getElementById("displayPeriod").textContent = state.period;
       document.getElementById("displayFinalClass").textContent = state.finalClass || "11 класс";
+      syncAccountUI();
+
       const container = document.getElementById("subjectsContainer");
       const frag = document.createDocumentFragment();
 
@@ -1251,9 +1367,15 @@
       document.getElementById("detailsModal").classList.add("open");
     }
 
-    function openSettingsModal() {
+    function openSettingsModal(initialTab = "grades") {
       document.getElementById("settingPeriodInput").value = state.period;
       document.getElementById("settingClassInput").value = state.finalClass || "11 класс";
+
+      const acc = state.account || DEFAULT_STATE.account;
+      document.getElementById("accountNameInput").value = acc.name || "";
+      document.getElementById("accountUsernameInput").value = acc.username || "";
+      document.getElementById("accountPasswordInput").value = acc.password || "";
+
       const select = document.getElementById("newGradeSubject");
       const prevSelected = select.value;
       select.innerHTML = "";
@@ -1266,6 +1388,7 @@
       if (prevSelected !== "") select.value = prevSelected;
 
       onSettingsSubjectChange();
+      switchSettingsTab(initialTab);
       document.getElementById("settingsModal").classList.add("open");
     }
 
